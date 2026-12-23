@@ -1,0 +1,473 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>VoiceBridge — AI Voice Assistant</title>
+  <style>
+    :root {
+      --bg: #f6f7fb;
+      --card: #ffffff;
+      --panel: #f3f2ff;
+      --purple: #6f5cff;
+      --purple-soft: #eef0ff;
+      --text: #1f2b46;
+      --muted: #6d748d;
+      --border: rgba(111, 92, 255, 0.16);
+      --shadow: 0 24px 60px rgba(55, 50, 107, 0.08);
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: Inter, system-ui, sans-serif; background: var(--bg); color: var(--text); }
+    .app { display: flex; min-height: 100vh; }
+    .sidebar { width: 260px; background: #fff; border-right: 1px solid #e8eaf3; padding: 32px 24px; display: flex; flex-direction: column; }
+    .brand { display: flex; align-items: center; gap: 12px; margin-bottom: 36px; }
+    .logo { width: 40px; height: 40px; border-radius: 14px; background: linear-gradient(135deg, #6f5cff 0%, #9c7bff 100%); display: grid; place-items: center; color: white; font-weight: 700; }
+    .brand-text h1 { margin: 0; font-size: 18px; letter-spacing: -0.02em; }
+    .brand-text p { margin: 4px 0 0; font-size: 13px; color: var(--muted); }
+    .nav { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+    .nav button { width: 100%; text-align: left; border: none; background: #f7f7ff; color: var(--text); padding: 14px 16px; border-radius: 16px; display: flex; align-items: center; gap: 12px; cursor: pointer; font-size: 14px; }
+    .nav button.active { background: var(--purple); color: white; }
+    .nav button span { font-weight: 600; }
+    .sidebar-footer { margin-top: auto; padding-top: 24px; border-top: 1px solid #f0f1f7; }
+    .sidebar-footer h2 { margin: 0 0 10px; font-size: 14px; }
+    .sidebar-footer p { margin: 0; font-size: 13px; color: var(--muted); line-height: 1.6; }
+    .main { flex: 1; padding: 32px; }
+    .topbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 28px; }
+    .topbar h1 { margin: 0; font-size: 32px; }
+    .topbar p { margin: 8px 0 0; color: var(--muted); }
+    .topbar .lang-select { display: inline-flex; align-items: center; gap: 10px; background: white; border: 1px solid #e8eaf3; border-radius: 16px; padding: 10px 16px; font-size: 14px; }
+    .topbar .lang-select select { border: none; background: transparent; font-size: 14px; color: var(--text); outline: none; }
+    .content { display: grid; grid-template-columns: 1.3fr 1fr; gap: 24px; }
+    .panel { background: var(--card); border-radius: 28px; padding: 28px; box-shadow: var(--shadow); border: 1px solid rgba(139, 92, 246, 0.08); }
+    .panel h2 { margin: 0 0 8px; font-size: 20px; }
+    .panel span { display: block; color: var(--muted); margin-bottom: 20px; }
+    .form-row { display: grid; gap: 16px; margin-bottom: 20px; }
+    .field { display: flex; flex-direction: column; gap: 8px; }
+    .field label { font-size: 13px; color: var(--muted); }
+    .field select, .field textarea, .field input { width: 100%; border-radius: 18px; border: 1px solid #e8eaf3; background: #f9f9ff; padding: 14px 16px; font-size: 14px; color: var(--text); outline: none; }
+    .field textarea { min-height: 170px; resize: vertical; }
+    .btn-primary { border: none; background: linear-gradient(135deg, #6f5cff 0%, #7157ff 100%); color: white; padding: 16px 24px; border-radius: 18px; font-size: 14px; cursor: pointer; width: 100%; }
+    .mic-card { border: 1px solid rgba(111, 92, 255, 0.16); background: var(--purple-soft); border-radius: 24px; padding: 34px 24px; text-align: center; }
+    .mic-card button { width: 100%; max-width: 280px; margin: 0 auto; background: white; border: 1px solid rgba(111, 92, 255, 0.18); color: var(--purple); border-radius: 22px; font-size: 16px; padding: 18px 0; cursor: pointer; }
+    .mic-card strong { display: block; margin-top: 16px; font-size: 18px; }
+    .transcript-box { background: #f7f6ff; border-radius: 22px; padding: 20px; border: 1px solid #e9e8ff; min-height: 140px; }
+    .transcript-box textarea { background: transparent; border: none; padding: 0; min-height: 120px; resize: none; }
+    .actions { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 18px; }
+    .actions button { flex: 1; min-width: 130px; border-radius: 16px; border: 1px solid transparent; padding: 14px 16px; cursor: pointer; }
+    .btn-secondary { background: white; color: var(--text); border-color: #e8eaf3; }
+    .player-card { margin-top: 24px; border-radius: 24px; background: #f7f6ff; padding: 18px; border: 1px solid #eae8ff; }
+    .player-row { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
+    .player-row button { width: auto; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="logo">VB</div>
+        <div class="brand-text">
+          <h1>VoiceBridge</h1>
+          <p>Voice to Text & Text to Voice</p>
+        </div>
+      </div>
+      <nav class="nav">
+        <button class="active" data-view="home"><span>Home</span></button>
+        <button data-view="chat"><span>AI Chat Assistant</span></button>
+        <button data-view="history"><span>History</span></button>
+        <button data-view="settings"><span>Settings</span></button>
+        <button data-view="about"><span>About</span></button>
+      </nav>
+      <div class="sidebar-footer">
+        <h2>VoiceBridge</h2>
+        <p>Seamless voice communication powered by AI.</p>
+      </div>
+    </aside>
+    <main class="main">
+      <div class="topbar">
+        <div>
+          <h1>Welcome to VoiceBridge</h1>
+          <p>Convert your voice to text and text to voice with ease.</p>
+        </div>
+        <div class="lang-select">
+          <span>Language:</span>
+          <select id="appLanguage">
+            <option>English (US)</option>
+            <option>Hindi</option>
+            <option>Marathi</option>
+            <option>Spanish</option>
+          </select>
+        </div>
+      </div>
+      <div class="content">
+        <section class="panel" data-view="home">
+          <h2>Speech to Text</h2>
+          <span>Speak and convert to text</span>
+          <div class="field">
+            <label>Select Language</label>
+            <select id="speechLang">
+              <option value="en">English (US)</option>
+              <option value="hi">Hindi</option>
+              <option value="mr">Marathi</option>
+            </select>
+          </div>
+          <div class="mic-card">
+            <button id="recordBtn">Start Recording</button>
+            <button id="stopBtn" disabled style="margin-top: 14px;">Stop</button>
+            <strong id="recStatus">Tap to Start Listening</strong>
+            <p style="color:#6d748d; margin-top:12px;">Click the microphone button above to begin recording.</p>
+          </div>
+          <div class="field" style="margin-top:20px;">
+            <label>Recognized Text</label>
+            <div class="transcript-box">
+              <textarea id="transcriptText" placeholder="Your speech will appear here..."></textarea>
+            </div>
+          </div>
+          <div class="actions">
+            <button class="btn-secondary" id="clearTextBtn">Clear Text</button>
+            <button class="btn-secondary" id="copyTextBtn">Copy Text</button>
+          </div>
+        </section>
+
+        <section class="panel" data-view="home">
+          <h2>Text to Speech</h2>
+          <span>Type and convert to audio</span>
+          <div class="form-row">
+            <div class="field">
+              <label>Select Language</label>
+              <select id="textLang">
+                <option value="en">English (US)</option>
+                <option value="hi">Hindi</option>
+                <option value="mr">Marathi</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Voice</label>
+              <select id="voiceSelect">
+                <option value="female">Female</option>
+                <option value="male">Male</option>
+              </select>
+            </div>
+          </div>
+          <div class="field">
+            <label>Enter Text</label>
+            <textarea id="typedText" placeholder="Type your text here..."></textarea>
+          </div>
+          <button class="btn-primary" id="textToSpeechBtn">Convert to Speech</button>
+          <div class="player-card" id="audioResult" style="display:none;">
+            <div class="player-row">
+              <audio id="player" controls style="width:100%;"></audio>
+            </div>
+            <div class="player-row" style="justify-content: flex-end; margin-top: 12px;">
+              <a id="downloadLink" href="#" download class="btn-secondary" style="text-decoration:none;">Download Audio</a>
+            </div>
+          </div>
+        </section>
+
+        <!-- Chat, History, Settings, About panels -->
+        <section class="panel" data-view="chat" style="display:none;">
+          <h2>AI Chat Assistant</h2>
+          <span>Talk to the assistant</span>
+          <div style="margin-top:16px">
+            <div id="chatWindow" style="height:300px; overflow:auto; border-radius:12px; background:#fbfbff; padding:12px; border:1px solid #eee"></div>
+            <div style="display:flex; gap:8px; margin-top:12px">
+              <input id="chatInput" style="flex:1; padding:12px; border-radius:10px; border:1px solid #e8eaf3" placeholder="Type a message..." />
+              <button id="chatSend" class="btn-primary" style="width:140px">Send</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel" data-view="history" style="display:none;">
+          <h2>History</h2>
+          <span>Past transcripts</span>
+          <div style="display:flex; gap:16px; margin-top:12px">
+            <div style="width:40%;">
+              <ul id="historyList" style="list-style:none; padding:0; margin:0; max-height:420px; overflow:auto"></ul>
+            </div>
+            <div style="flex:1;">
+              <h3 id="historyTitle">Select an item</h3>
+              <pre id="historyContent" style="background:#fbfbff; padding:12px; border-radius:12px; min-height:300px; border:1px solid #eee"></pre>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel" data-view="settings" style="display:none;">
+          <h2>Settings</h2>
+          <span>Basic preferences</span>
+          <div style="margin-top:16px">
+            <label>Default language:</label>
+            <select id="defaultLang">
+              <option value="en">English (US)</option>
+              <option value="hi">Hindi</option>
+              <option value="mr">Marathi</option>
+            </select>
+            <div style="margin-top:12px">
+              <button id="saveSettings" class="btn-primary" style="width:160px">Save Settings</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel" data-view="about" style="display:none;">
+          <h2>About</h2>
+          <p style="color:var(--muted)">VoiceBridge — AI Voice Assistant. This is a demo application combining speech-to-text and text-to-speech for presentations.</p>
+          <p style="color:var(--muted)">Version: 0.1</p>
+        </section>
+
+      </div>
+    </main>
+  </div>
+
+  <script>
+    const statusEl = document.createElement('div');
+    statusEl.style.position = 'fixed';
+    statusEl.style.bottom = '24px';
+    statusEl.style.right = '24px';
+    statusEl.style.padding = '14px 18px';
+    statusEl.style.borderRadius = '18px';
+    statusEl.style.background = 'rgba(31, 43, 70, 0.88)';
+    statusEl.style.color = 'white';
+    statusEl.style.boxShadow = '0 18px 50px rgba(31, 43, 70, 0.18)';
+    statusEl.style.fontSize = '14px';
+    statusEl.style.display = 'none';
+    document.body.appendChild(statusEl);
+
+    function setStatus(message) {
+      statusEl.textContent = message;
+      statusEl.style.display = 'block';
+      clearTimeout(statusEl._timeout);
+      statusEl._timeout = setTimeout(() => { statusEl.style.display = 'none'; }, 3200);
+    }
+
+    const recordBtn = document.getElementById('recordBtn');
+    const stopBtn = document.getElementById('stopBtn');
+    const recStatus = document.getElementById('recStatus');
+    const transcriptText = document.getElementById('transcriptText');
+    const typedText = document.getElementById('typedText');
+    const player = document.getElementById('player');
+    const downloadLink = document.getElementById('downloadLink');
+    const audioResult = document.getElementById('audioResult');
+    const copyTextBtn = document.getElementById('copyTextBtn');
+    const clearTextBtn = document.getElementById('clearTextBtn');
+
+    let mediaRecorder;
+    let recordedChunks = [];
+    let speechRecognizer;
+
+    recordBtn.addEventListener('click', async () => {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+      if (SpeechRecognition) {
+        speechRecognizer = new SpeechRecognition();
+        speechRecognizer.continuous = false;
+        speechRecognizer.interimResults = true;
+        speechRecognizer.lang = document.getElementById('speechLang').value;
+
+        speechRecognizer.onstart = () => {
+          recStatus.textContent = 'Listening...';
+          recordBtn.disabled = true;
+          stopBtn.disabled = false;
+          setStatus('Microphone is active');
+        };
+        speechRecognizer.onresult = (event) => {
+          const text = Array.from(event.results)
+            .map((result) => result[0].transcript)
+            .join('');
+          transcriptText.value = text;
+        };
+        speechRecognizer.onerror = (event) => {
+          recStatus.textContent = 'Speech recognition error';
+          recordBtn.disabled = false;
+          stopBtn.disabled = true;
+          setStatus('Browser speech service error: ' + event.error);
+          if (event.error === 'network' || event.error === 'service-not-allowed') {
+            setStatus('Browser network recognition unavailable. Starting local recording fallback...');
+            startMediaRecorder();
+          }
+        };
+        speechRecognizer.onend = () => {
+          recStatus.textContent = transcriptText.value ? 'Speech recognized successfully.' : 'No speech detected.';
+          recordBtn.disabled = false;
+          stopBtn.disabled = true;
+        };
+
+        try {
+          speechRecognizer.start();
+          return;
+        } catch (err) {
+          setStatus('Could not start browser speech recognition: ' + err.message);
+        }
+      }
+
+      await startMediaRecorder();
+    });
+
+    async function startMediaRecorder() {
+      try {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          throw new Error('Microphone recording is not supported in this browser.');
+        }
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        mediaRecorder = new MediaRecorder(stream);
+        recordedChunks = [];
+        mediaRecorder.ondataavailable = (e) => { if (e.data.size) recordedChunks.push(e.data); };
+        mediaRecorder.onstop = async () => {
+          const blob = new Blob(recordedChunks, { type: 'audio/webm' });
+          stream.getTracks().forEach((track) => track.stop());
+          await transcribeBlob(blob);
+        };
+        mediaRecorder.onerror = (event) => {
+          recStatus.textContent = 'Recording failed';
+          setStatus('Recording error: ' + (event.error?.message || 'Unknown error'));
+        };
+        mediaRecorder.start();
+        recStatus.textContent = 'Recording...';
+        recordBtn.disabled = true;
+        stopBtn.disabled = false;
+      } catch (err) {
+        recStatus.textContent = 'Microphone unavailable';
+        setStatus('Microphone access denied or unavailable: ' + err.message);
+      }
+    }
+
+    stopBtn.addEventListener('click', () => {
+      if (speechRecognizer) {
+        speechRecognizer.stop();
+      }
+      if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+        mediaRecorder.stop();
+        recStatus.textContent = 'Processing...';
+      }
+      recordBtn.disabled = false;
+      stopBtn.disabled = true;
+    });
+
+    async function transcribeBlob(blob) {
+      setStatus('Transcribing audio...');
+      try {
+        const fd = new FormData();
+        fd.append('audio', blob, 'recording.webm');
+        const resp = await fetch('/transcribe', { method: 'POST', body: fd });
+        if (!resp.ok) {
+          const text = await resp.text(); throw new Error(text || 'Server error');
+        }
+        const data = await resp.json();
+        transcriptText.value = data.text || '';
+        recStatus.textContent = 'Speech recognized successfully.';
+        setStatus('Speech to text complete');
+      } catch (err) {
+        recStatus.textContent = 'Recording stopped';
+        setStatus('Error: ' + (err.message || err));
+      }
+    }
+
+    document.getElementById('textToSpeechBtn').addEventListener('click', async () => {
+      const text = typedText.value.trim();
+      const lang = document.getElementById('textLang').value;
+      if (!text) return alert('Enter some text to convert.');
+      setStatus('Generating speech...');
+      try {
+        const resp = await fetch('/speak_url', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text, lang }),
+        });
+        if (!resp.ok) {
+          const text = await resp.text(); throw new Error(text || 'Server error');
+        }
+        const data = await resp.json();
+        const url = data.tts_url;
+        player.src = url;
+        downloadLink.href = url;
+        audioResult.style.display = 'block';
+        player.load();
+        player.play().catch(() => {});
+        setStatus('Text to speech ready');
+      } catch (err) {
+        setStatus('Error: ' + (err.message || err));
+      }
+    });
+
+    copyTextBtn.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(transcriptText.value);
+        setStatus('Copied to clipboard');
+      } catch (err) {
+        setStatus('Copy failed');
+      }
+    });
+
+    clearTextBtn.addEventListener('click', () => {
+      transcriptText.value = '';
+      setStatus('Text cleared');
+    });
+
+    // Sidebar navigation
+    document.querySelectorAll('.nav button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.nav button').forEach(b=>b.classList.remove('active'));
+        btn.classList.add('active');
+        const view = btn.getAttribute('data-view') || 'home';
+        document.querySelectorAll('.panel[data-view]').forEach(el=>{
+          if (el.getAttribute('data-view')===view) el.style.display='block'; else el.style.display='none';
+        });
+        if (view==='history') loadHistory();
+      });
+    });
+
+    // Chat send (maintain session_id for multi-turn)
+    document.getElementById('chatSend').addEventListener('click', async ()=>{
+      const txt = document.getElementById('chatInput').value.trim();
+      if (!txt) return;
+      appendChat('You', txt);
+      document.getElementById('chatInput').value='';
+      setStatus('Waiting for assistant...');
+      try {
+        let sessionId = localStorage.getItem('vb_chat_session');
+        const payload = { message: txt };
+        if (sessionId) payload.session_id = sessionId;
+        const resp = await fetch('/chat', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload) });
+        const data = await resp.json();
+        if (data.session_id) localStorage.setItem('vb_chat_session', data.session_id);
+        appendChat('Assistant', data.reply);
+        setStatus('Assistant replied');
+      } catch (err) { appendChat('Assistant','Error: '+err.message); setStatus('Chat error'); }
+    });
+
+    function appendChat(who, text){
+      const w = document.getElementById('chatWindow');
+      const d = document.createElement('div');
+      d.style.margin='8px 0';
+      d.innerHTML = '<strong>'+who+':</strong> <div>'+text+'</div>';
+      w.appendChild(d);
+      w.scrollTop = w.scrollHeight;
+    }
+
+    async function loadHistory(){
+      try{
+        const resp = await fetch('/history');
+        const data = await resp.json();
+        const list = document.getElementById('historyList'); list.innerHTML='';
+        (data.files||[]).forEach(fn=>{
+          const li = document.createElement('li');
+          li.style.padding='8px'; li.style.borderBottom='1px solid #f0f0ff'; li.style.cursor='pointer';
+          li.textContent = fn;
+          li.addEventListener('click', async ()=>{
+            document.getElementById('historyTitle').textContent = fn;
+            const r = await fetch('/history/'+fn);
+            const d = await r.json();
+            document.getElementById('historyContent').textContent = d.text || '';
+          });
+          list.appendChild(li);
+        });
+      } catch(e){ setStatus('Failed to load history'); }
+    }
+
+    // Settings
+    document.getElementById('saveSettings').addEventListener('click', ()=>{
+      const v = document.getElementById('defaultLang').value;
+      localStorage.setItem('vb_default_lang', v);
+      setStatus('Settings saved');
+    });
+    const saved = localStorage.getItem('vb_default_lang'); if (saved) document.getElementById('defaultLang').value = saved;
+  </script>
+</body>
+</html>

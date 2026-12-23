@@ -1,0 +1,37 @@
+# Python
+.venv/
+.venv312/
+.venv-1/
+backend/.venv/
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+env/
+venv/
+*.env
+*.env.*
+.env
+.env.*
+*.log
+
+# Node
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+package-lock.json
+.pnpm-debug.log*
+.expo/
+web-build/
+
+# VS Code
+.vscode/
+# Generated audio files
+static/*.mp3
+
+# Temporary transcripts
+transcripts/*.txt
+
+# Tools temporary files
+tools/

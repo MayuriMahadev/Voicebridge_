@@ -1,0 +1,12 @@
+openai-whisper==20250625
+fastapi>=0.128,<1
+uvicorn>=0.40,<1
+pydub
+pyannote.audio
+torch
+torchaudio
+python-dotenv
+python-multipart
+huggingface-hub
+gtts
+imageio-ffmpeg
